@@ -1,0 +1,23 @@
+{
+  "name": "rr-shutdown",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "scripts": {
+    "build": "react-router build",
+    "start": "react-router-serve build/server/index.js",
+    "test": "node --test shutdown.test.mjs"
+  },
+  "dependencies": {
+    "@react-router/serve": "8.5.5",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.5",
+    "isbot": "^5"
+  },
+  "devDependencies": {
+    "@react-router/dev": "8.5.5",
+    "vite": "8.4.6"
+  }
+}
