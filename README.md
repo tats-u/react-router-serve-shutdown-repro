@@ -148,28 +148,47 @@ The first request is essential. If you press Ctrl+C before accessing the
 page, the pool has no open database connection and the server exits on the
 first interrupt.
 
-### Differences between script runners (observed on Windows)
+### Differences between script runners on Linux and Windows
 
-With Node.js 26.15.1 and pnpm 12.30.1 on Windows, the following results were
-observed two seconds after one Ctrl+C following a successful GET:
+After a successful GET and one Ctrl+C, **the server stayed alive in all
+three cases**. Only `node --run start` returned the shell prompt. We checked
+the processes after two seconds on both platforms using Node.js 26.15.1
+and pnpm 12.30.1.
 
-| Command | Launcher process | Server process |
-| --- | --- | --- |
-| `pnpm start` | Alive | Alive |
-| `node --run start` | Exited | Alive |
-| `node node_modules/@react-router/serve/bin.cjs build/server/index.js` | Alive (server itself) | Alive |
+| Command | Launcher | Server | Shell prompt returned |
+| --- | --- | --- | --- |
+| `pnpm start` | Alive | Alive | No |
+| `node --run start` | Exited | Alive | Yes |
+| `node node_modules/@react-router/serve/bin.cjs build/server/index.js` | No separate launcher | Alive | No |
 
-The difference in terminal behavior was also observed when both commands
-were resolved through proto's shims. The process-lifetime results in the
-table were verified by invoking the actual `node.exe` and `pnpm.exe`
-executables directly. See also the related
-[Node.js issue #58662](https://github.com/nodejs/node/issues/58662).
+On Debian 13, we opened the page in Chromium and sent Ctrl+C through a
+pseudo-terminal running interactive Bash. All three servers refused new
+connections within 250 ms and still had an established PostgreSQL connection
+after 10 seconds. With `node --run start`, both the intermediate `/bin/sh`
+and the server survived the launcher. Before the first GET, one Ctrl+C
+stopped every process in all three cases.
 
-Use `pnpm start` or invoke the server directly to observe the shutdown hang
-in the terminal. `node --run start` can return control to the terminal
-while the server is still running. To verify the server's lifetime, run the
-following in another PowerShell terminal before pressing Ctrl+C, then run
-the second command again afterward:
+On Windows, we verified the process lifetimes using `node.exe` and `pnpm.exe`
+directly. Running through proto's shims gave the same terminal behavior.
+See also [Node.js issue #58662](https://github.com/nodejs/node/issues/58662).
+
+### Check the server PID after Ctrl+C
+
+Use a second terminal. Record the PID **before** pressing Ctrl+C because
+the listening socket disappears. Afterward, repeat only the last command
+to check that same PID.
+
+**Linux** (with `ss` from iproute2)
+
+```sh
+server_pid=$(ss -H -ltnp 'sport = :3000' | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+ps -p "$server_pid" -o pid,ppid,stat,args
+```
+
+If the launcher has exited, confirm the PID still belongs to the demo
+server and send it a second interrupt with `kill -INT "$server_pid"`.
+
+**Windows (PowerShell)**
 
 ```powershell
 $serverPid = (Get-NetTCPConnection -LocalPort 3000 -State Listen).OwningProcess
