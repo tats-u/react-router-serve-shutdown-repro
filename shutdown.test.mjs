@@ -5,6 +5,8 @@ import { createConnection } from "node:net";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 
+assert.notEqual(process.platform, "win32", "Run this test with Linux Node.js (e.g. in WSL). Windows child.kill() forcibly terminates the process even for SIGTERM and SIGINT.");
+
 const host = "127.0.0.1";
 const port = Number(process.env.PORT || 3456);
 const grace = Number(process.env.GRACE_MS || 3000);
